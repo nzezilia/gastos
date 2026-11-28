@@ -20,11 +20,13 @@
     ['fix', 'repeat', 'Lançamentos fixos'],
     ['res', 'chart-bar', 'Análises e dicas', 'resumo.html'],
     ['bkp', 'database-export', 'Backup e exportação'],
+    ['atalho', 'device-mobile', 'Apple Pay automático'],
     ['cor', 'palette', 'Cor do sistema']
   ];
   var MAPA = [
     ['Cor do sistema', 'cor'], ['Importar fatura', 'imp'], ['Despesas fixas', 'fix'],
-    ['Entradas fixas', 'fix'], ['Cartões e meios', 'meios'], ['Backup', 'bkp']
+    ['Entradas fixas', 'fix'], ['Cartões e meios', 'meios'], ['Backup', 'bkp'],
+    ['Registro automático', 'atalho']
   ];
   var P = {};
 
