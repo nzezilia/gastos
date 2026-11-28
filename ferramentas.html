@@ -299,7 +299,7 @@ async function carregarAtalho(){
   $('atalhoApikey').value = SUPABASE_KEY;
   const r = await db.from('atalho_tokens').select('token,usado_em').maybeSingle();
   if(r.error){
-    $('atalhoInfo').textContent = 'Falta preparar o banco: rode o arquivo banco/atalho_apple_pay.sql no SQL Editor do Supabase.';
+    $('atalhoInfo').textContent = 'Falta preparar o banco: rode o arquivo banco/atalho_apple_pay.sql no SQL Editor do Supabase. (Detalhe: ' + r.error.message + ')';
     $('btnGerarToken').hidden = true;
     return;
   }
