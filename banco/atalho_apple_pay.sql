@@ -144,12 +144,12 @@ declare
 begin
   select t.user_id into v_uid from atalho_tokens t where t.token = trim(registrar_apple_pay.token);
   if v_uid is null then
-    raise exception 'Chave do atalho inválida. Gere uma nova em Ferramentas e cole no atalho.';
+    return json_build_object('ok', false, 'mensagem', 'Não anotei: chave do atalho inválida. Gere uma nova no app (Mais → Apple Pay automático) e cole no atalho.');
   end if;
 
   v_valor := abs(valor_texto(valor));
   if v_valor is null or v_valor = 0 then
-    raise exception 'Valor não reconhecido: "%"', coalesce(valor, '(vazio)');
+    return json_build_object('ok', false, 'mensagem', 'Não anotei: valor não reconhecido (' || coalesce(nullif(valor, ''), 'vazio') || '). Se foi um teste manual, está tudo certo: a conexão funciona.');
   end if;
 
   v_desc := nullif(left(regexp_replace(trim(coalesce(estabelecimento, '')), '\s+', ' ', 'g'), 120), '');
