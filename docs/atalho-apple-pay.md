@@ -5,7 +5,7 @@
 2. Cole todo o conteúdo de `banco/atalho_apple_pay.sql` e toque em **Run**.
 
 ## 2. Pegar a chave
-No app: **Mais → Ferramentas → Registro automático (Apple Pay) → Gerar chave do atalho**.
+No app: **Mais → Apple Pay automático → Gerar chave do atalho**. (Se aparecer "Falta preparar o banco", o passo 1 ainda não foi feito.)
 Toque em **Testar**: deve aparecer "Teste OK: R$ 1.234,56 em Teste…".
 
 ## 3. Montar a automação no iPhone (iPhone em inglês)
