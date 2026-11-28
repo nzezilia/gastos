@@ -81,6 +81,23 @@ summary{cursor:pointer;color:var(--pri);margin-top:14px}
     </details>
   </div>
 
+  <h2>Registro automático (Apple Pay)</h2>
+  <div class="card">
+    <div class="mut">O atalho do iPhone usa esta chave para anotar cada compra feita com Apple Pay. Ela não expira; se vazar, gere outra (a antiga para de funcionar).</div>
+    <div id="atalhoInfo" class="mut" style="margin-top:8px"></div>
+    <div id="atalhoDados" hidden>
+      <label>Endereço (URL)</label>
+      <input id="atalhoUrl" readonly>
+      <label>Cabeçalho apikey</label>
+      <input id="atalhoApikey" readonly>
+      <label>Chave do atalho (campo "token")</label>
+      <input id="atalhoToken" readonly>
+      <button id="btnCopiarToken" class="btn sec">Copiar chave</button>
+      <button id="btnTestarAtalho" class="btn sec">Testar (não lança nada)</button>
+    </div>
+    <button id="btnGerarToken" class="btn">Gerar chave do atalho</button>
+  </div>
+
   <h2>Backup e exportação</h2>
   <div class="card">
     <div class="mut" id="ultimo">Nenhum backup feito neste aparelho.</div>
@@ -276,6 +293,52 @@ $('btnLancar').onclick = async () => {
   toast(data > 0 ? data + ' lançamento(s) criado(s)' : 'Nada novo: os fixos deste mês já foram lançados');
 };
 
+/* ---------- Atalho Apple Pay ---------- */
+async function carregarAtalho(){
+  $('atalhoUrl').value = SUPABASE_URL + '/rest/v1/rpc/registrar_apple_pay';
+  $('atalhoApikey').value = SUPABASE_KEY;
+  const r = await db.from('atalho_tokens').select('token,usado_em').maybeSingle();
+  if(r.error){
+    $('atalhoInfo').textContent = 'Falta preparar o banco: rode o arquivo banco/atalho_apple_pay.sql no SQL Editor do Supabase.';
+    $('btnGerarToken').hidden = true;
+    return;
+  }
+  $('btnGerarToken').hidden = false;
+  if(!r.data){
+    $('atalhoDados').hidden = true;
+    $('atalhoInfo').textContent = 'Nenhuma chave gerada ainda.';
+    $('btnGerarToken').textContent = 'Gerar chave do atalho';
+    return;
+  }
+  $('atalhoDados').hidden = false;
+  $('atalhoToken').value = r.data.token;
+  $('atalhoInfo').textContent = r.data.usado_em
+    ? 'Última compra recebida: ' + new Date(r.data.usado_em).toLocaleString('pt-BR')
+    : 'Chave pronta. Nenhuma compra recebida ainda.';
+  $('btnGerarToken').textContent = 'Gerar chave nova';
+}
+
+$('btnGerarToken').onclick = async () => {
+  if(!$('atalhoDados').hidden && !confirm('Gerar uma chave nova? A atual para de funcionar e você terá de colar a nova no atalho.')) return;
+  const {error} = await db.rpc('gerar_token_atalho');
+  if(error) return toast('Erro: ' + error.message, true);
+  toast('Chave gerada ✓');
+  carregarAtalho();
+};
+
+$('btnCopiarToken').onclick = async () => {
+  try { await navigator.clipboard.writeText($('atalhoToken').value); toast('Chave copiada ✓'); }
+  catch(e){ $('atalhoToken').select(); toast('Selecione e copie manualmente', true); }
+};
+
+$('btnTestarAtalho').onclick = async () => {
+  const {data, error} = await db.rpc('registrar_apple_pay', {
+    token: $('atalhoToken').value, valor: 'R$ 1.234,56', estabelecimento: 'Teste', cartao: '', teste: true
+  });
+  if(error) return toast('Erro: ' + error.message, true);
+  toast(data.mensagem);
+};
+
 /* ---------- Backup ---------- */
 async function todos(tabela, ordens){
   let tudo = [], de = 0;
@@ -380,6 +443,7 @@ $('btnCsv').onclick = async () => {
   await carregarOpcoes();
   carregarMeiosLista();
   carregarFixos();
+  carregarAtalho();
 })();
 </script>
 </body>
