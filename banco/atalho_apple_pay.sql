@@ -231,3 +231,8 @@ begin
 end $$;
 revoke all on function public.registrar_apple_pay(text, text, text, text, text, text, boolean) from public;
 grant execute on function public.registrar_apple_pay(text, text, text, text, text, text, boolean) to anon, authenticated;
+
+-- 6) Libera a leitura da chave pelo app e avisa a API das tabelas novas.
+--    (Projetos novos do Supabase não liberam tabelas novas automaticamente.)
+grant select on public.atalho_tokens to authenticated;
+notify pgrst, 'reload schema';
