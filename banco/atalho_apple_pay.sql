@@ -17,6 +17,13 @@ create table if not exists public.atalho_tokens (
   criado_em timestamptz not null default now(),
   usado_em  timestamptz
 );
+-- Se já existia uma tabela atalho_tokens antiga, completa as colunas que faltam
+alter table public.atalho_tokens add column if not exists token text;
+alter table public.atalho_tokens add column if not exists user_id uuid;
+alter table public.atalho_tokens add column if not exists criado_em timestamptz default now();
+alter table public.atalho_tokens add column if not exists usado_em timestamptz;
+alter table public.atalho_tokens alter column token set default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+alter table public.atalho_tokens alter column user_id set default auth.uid();
 alter table public.atalho_tokens enable row level security;
 drop policy if exists atalho_tokens_dono on public.atalho_tokens;
 create policy atalho_tokens_dono on public.atalho_tokens
