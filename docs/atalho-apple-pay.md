@@ -8,29 +8,31 @@
 No app: **Mais → Ferramentas → Registro automático (Apple Pay) → Gerar chave do atalho**.
 Toque em **Testar**: deve aparecer "Teste OK: R$ 1.234,56 em Teste…".
 
-## 3. Montar a automação no iPhone
-App **Atalhos → Automação → + → Transação** (Carteira).
-- Escolha os cartões. Marque **Executar Imediatamente** (sem pedir confirmação).
+## 3. Montar a automação no iPhone (iPhone em inglês)
+App **Shortcuts → Automation → + (New Automation) → Transaction**.
+- Em **Card**, escolha os cartões. Deixe Categories/Merchants como estão.
+- Marque **Run Immediately** (não "Run After Confirmation") → **Next** → **New Blank Automation**.
 
-Ações, nesta ordem:
+Toque em **Add Action** e monte, nesta ordem:
 
-1. **Obter Conteúdo do URL**
-   - URL: o "Endereço (URL)" mostrado em Ferramentas
-     (`https://…supabase.co/rest/v1/rpc/registrar_apple_pay`)
-   - Método: **POST**
-   - Cabeçalhos:
-     - `apikey` = o valor de "Cabeçalho apikey"
-     - `Content-Type` = `application/json`
-     - **Não** coloque `Authorization`. Se o atalho antigo tem esse cabeçalho, apague: ele expira e é a causa principal das falhas.
-   - Corpo da Solicitação: **JSON**, com os campos (todos do tipo Texto):
-     - `token` → cole a chave do atalho
-     - `valor` → variável **Valor** (Entrada do Atalho)
-     - `estabelecimento` → variável **Comerciante**
-     - `cartao` → variável **Cartão ou Passe**
-2. **Obter Valor do Dicionário**: chave `mensagem`, do Conteúdo do URL.
-3. **Mostrar Notificação**: o Valor do Dicionário.
+1. **Get Contents of URL**
+   - Na caixa azul **URL**, cole o "Endereço (URL)" mostrado em Ferramentas
+     (`https://…supabase.co/rest/v1/rpc/registrar_apple_pay`).
+   - Toque na setinha **›** para abrir as opções:
+     - **Method**: **POST**
+     - **Headers** → **Add new header** duas vezes:
+       - Key `apikey` · Text: o valor de "Cabeçalho apikey"
+       - Key `Content-Type` · Text: `application/json`
+       - **Não** deixe um header `Authorization`. Se o atalho antigo tem um, apague-o (deslize para a esquerda → Delete): ele expira e é a causa principal das falhas.
+     - **Request Body**: **JSON** → **Add new field → Text**, quatro vezes:
+       - `token` → cole a chave do atalho
+       - `valor` → toque no campo, escolha a variável **Shortcut Input**, toque nela de novo e escolha **Amount**
+       - `estabelecimento` → **Shortcut Input** → **Merchant**
+       - `cartao` → **Shortcut Input** → **Card or Pass**
+2. **Get Dictionary Value**: deixe "Get **Value** for **Key** in **Contents of URL**" e escreva `mensagem` em Key.
+3. **Show Notification**: no texto, escolha a variável **Dictionary Value**.
 
-Assim cada compra mostra "Anotado: R$ 12,34 em Padaria · Alimentação". Se aparecer outra coisa (ou nada), a mensagem diz o motivo.
+Toque em **Done**. A cada compra deve aparecer "Anotado: R$ 12,34 em Padaria · Alimentação". Se aparecer outra coisa, a mensagem diz o motivo.
 
 ## Campos opcionais
 - `meio`: força o nome do cartão como ele está no app (ex.: "Cartão Inter").
