@@ -38,7 +38,7 @@
     if (txt !== undefined) e.textContent = txt;
     return e;
   }
-  function moeda(v) { return Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
+  function moeda(v) { return brl(v); }
   function curto(n) { return n.replace(/^cart[aã]o\s+/i, ''); }
 
   /* ---- atalhos ---- */

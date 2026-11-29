@@ -73,11 +73,8 @@
     if (txt !== undefined) e.textContent = txt;
     return e;
   }
-  function moeda(v) { return Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
-  function isoD(dt) {
-    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
-  }
-  function diasMes(y, m0) { return new Date(y, m0 + 1, 0).getDate(); }
+  function moeda(v) { return brl(v); }
+  function isoD(dt) { return fmtISO(dt); }
   function somaMes(M, n) {
     var dt = new Date(+M.slice(0, 4), +M.slice(5, 7) - 1 + n, 1);
     return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2);
@@ -104,26 +101,7 @@
     if (gr.length >= 2) return (gr[0][0] + gr[1][0]).toUpperCase();
     return (gr[0] || p[0] || '?').slice(0, 2).toUpperCase();
   }
-  function mesFat(data, m) {
-    var y = +data.slice(0, 4), mo = +data.slice(5, 7), d = +data.slice(8, 10);
-    var corte = Math.min(m.dia_fechamento, diasMes(y, mo - 1));
-    var cy = y, cm = mo;
-    if (d > corte) { cm++; if (cm > 12) { cm = 1; cy++; } }
-    if (m.dia_vencimento <= m.dia_fechamento) { cm++; if (cm > 12) { cm = 1; cy++; } }
-    return cy + '-' + ('0' + cm).slice(-2);
-  }
-  function datasFat(m, M) {
-    var y = +M.slice(0, 4), mo = +M.slice(5, 7) - 1;
-    var fech = m.dia_fechamento, venc = m.dia_vencimento;
-    var cm = venc <= fech ? mo - 1 : mo;
-    var dt = new Date(y, cm, 1);
-    var fecha = new Date(dt.getFullYear(), dt.getMonth(), Math.min(fech, diasMes(dt.getFullYear(), dt.getMonth())));
-    var dt0 = new Date(y, cm - 1, 1);
-    var ant = new Date(dt0.getFullYear(), dt0.getMonth(), Math.min(fech, diasMes(dt0.getFullYear(), dt0.getMonth())));
-    var ini = new Date(ant.getFullYear(), ant.getMonth(), ant.getDate() + 1);
-    var vence = new Date(y, mo, Math.min(venc, diasMes(y, mo)));
-    return {ini: isoD(ini), fecha: isoD(fecha), vence: isoD(vence), venceD: vence};
-  }
+  function mesFat(data, m) { return mesFaturaDias(data, m.dia_fechamento, m.dia_vencimento); }
   function doMes(m, M) {
     return gastos.filter(function (x) { return x.meio_pagamento === m.nome && mesFat(x.data, m) === M; });
   }
@@ -131,7 +109,7 @@
     return doMes(m, M).reduce(function (s, x) { return s + Number(x.valor); }, 0);
   }
   function statusFat(m, M, total) {
-    var hj = isoD(new Date()), d = datasFat(m, M);
+    var hj = isoD(new Date()), d = datasFatura(m, M);
     if (pagas[m.nome + '|' + M]) return {t: 'Paga', c: 'ok'};
     if (total <= 0 && hj > d.fecha) return {t: 'Sem fatura', c: ''};
     if (hj < d.ini) return {t: 'Futura', c: ''};
@@ -145,7 +123,7 @@
       if (x.meio_pagamento !== m.nome) return;
       var M = mesFat(x.data, m);
       if (pagas[m.nome + '|' + M]) return;
-      if (datasFat(m, M).vence < corte) return;
+      if (datasFatura(m, M).vence < corte) return;
       usado += Number(x.valor);
     });
     return usado;
@@ -253,7 +231,7 @@
     var hoje0 = isoD(new Date());
     meios.forEach(function (m) {
       var mc = marca(m.nome), baseM = mesFat(hoje0, m);
-      var tot = totalFat(m, baseM), d = datasFat(m, baseM), s = statusFat(m, baseM, tot);
+      var tot = totalFat(m, baseM), d = datasFatura(m, baseM), s = statusFat(m, baseM, tot);
       var lim = Number(m.limite) || 0, usado = usadoCartao(m);
       var c = el('div', 'cd7');
       c.style.background = 'linear-gradient(135deg,' + mc[0] + ',color-mix(in srgb,' + mc[0] + ' 72%,#000))';
@@ -288,7 +266,7 @@
     carWrap.appendChild(carEl);
     /* resumo dos cartões para a pilha do Início (pilha.js) */
     window.CartoesInfo = meios.map(function (m) {
-      var bM = mesFat(hoje0, m), t = totalFat(m, bM), dd = datasFat(m, bM), lm = Number(m.limite) || 0;
+      var bM = mesFat(hoje0, m), t = totalFat(m, bM), dd = datasFatura(m, bM), lm = Number(m.limite) || 0;
       return {nome: m.nome, fatura: t, vence: dd.venceD.getDate(), status: statusFat(m, bM, t).t, disponivel: lm > 0 ? lm - usadoCartao(m) : null};
     });
     document.dispatchEvent(new Event('cartoes7'));
@@ -359,7 +337,7 @@
     fatEl.appendChild(sc);
     if (selBtn) sc.scrollLeft = selBtn.offsetLeft - (sc.clientWidth - selBtn.offsetWidth) / 2;
 
-    var tot = totalFat(m, selM), s = statusFat(m, selM, tot), d = datasFat(m, selM);
+    var tot = totalFat(m, selM), s = statusFat(m, selM, tot), d = datasFatura(m, selM);
     var det = el('div', 'dt7');
     var r1 = el('div', 'r1');
     var ano = selM.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + selM.slice(0, 4) : '';

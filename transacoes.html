@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="estilo.css">
 <link rel="stylesheet" href="componentes.css">
 <script src="nav.js" defer></script>
+<script src="logos.js" defer></script>
 <script src="editar.js" defer></script>
 <script src="entradas.js" defer></script>
 <script src="transacoes7.js" defer></script>
@@ -39,9 +40,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
 <script src="util.js"></script>
 <script>
-const SUPABASE_URL = 'https://rgxtcesazjjongzzundn.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_dcaO4K5PeljI7vogQHQaxg_3hH_pIGT';
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let mes = hoje().slice(0, 8) + '01';
 let todos = [];

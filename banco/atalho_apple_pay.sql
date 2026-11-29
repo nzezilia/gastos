@@ -214,6 +214,8 @@ begin
   end if;
 
   -- Mesma compra chegando de novo em até 3 minutos? Ignora.
+  -- A trava faz uma segunda chamada simultânea esperar a primeira terminar.
+  perform pg_advisory_xact_lock(hashtext(v_uid::text));
   if exists (select 1 from atalho_chamadas c
              where c.user_id = v_uid and c.valor = v_valor
                and c.descricao is not distinct from v_desc

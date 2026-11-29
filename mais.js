@@ -14,7 +14,6 @@
   document.head.appendChild(st);
 
   var TILES = [
-    ['adic', 'users', 'Cartões adicionais', 'adicionais.html'],
     ['meios', 'credit-card', 'Cartões e meios'],
     ['imp', 'file-import', 'Importar fatura', 'importar.html'],
     ['fix', 'repeat', 'Lançamentos fixos'],

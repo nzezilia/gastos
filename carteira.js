@@ -142,17 +142,9 @@ async function buscarMovs() {
     if (txt !== undefined) e.textContent = txt;
     return e;
   }
-  function moeda(v) { return Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
-  function numero(s) {
-    s = (s || '').trim().replace(/\s|R\$/g, '');
-    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-    var n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
-  }
-  function isoL(dt) {
-    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
-  }
+  function moeda(v) { return brl(v); }
+  function numero(s) { return num(s); }
+  function isoL(dt) { return fmtISO(dt); }
   function ddmm(dt) { return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2); }
   function aviso(m, erro) {
     if (typeof toast === 'function') toast(m, erro);
@@ -179,38 +171,16 @@ async function buscarMovs() {
   }
   function configurado(m) { return !!(m.dia_fechamento && m.dia_vencimento); }
 
-  function mesFaturaL(data, fech, venc) {
-    var y = +data.slice(0, 4), m = +data.slice(5, 7), d = +data.slice(8, 10);
-    var corte = Math.min(fech, new Date(y, m, 0).getDate());
-    var cy = y, cm = m;
-    if (d > corte) { cm++; if (cm > 12) { cm = 1; cy++; } }
-    if (venc <= fech) { cm++; if (cm > 12) { cm = 1; cy++; } }
-    return cy + '-' + ('0' + cm).slice(-2);
-  }
 
   /* ---------- Faturas: datas, totais e situação ---------- */
-  function diasMes(y, m0) { return new Date(y, m0 + 1, 0).getDate(); }
   function somaMes(M, n) {
     var dt = new Date(+M.slice(0, 4), +M.slice(5, 7) - 1 + n, 1);
     return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2);
   }
-  function datasFatura(m, M) {
-    var y = +M.slice(0, 4), mo = +M.slice(5, 7) - 1;
-    var fech = m.dia_fechamento, venc = m.dia_vencimento;
-    var cm = venc <= fech ? mo - 1 : mo;
-    function fechaEm(off) {
-      var dt = new Date(y, cm + off, 1);
-      return new Date(dt.getFullYear(), dt.getMonth(), Math.min(fech, diasMes(dt.getFullYear(), dt.getMonth())));
-    }
-    var fecha = fechaEm(0), ant = fechaEm(-1);
-    var ini = new Date(ant.getFullYear(), ant.getMonth(), ant.getDate() + 1);
-    var vence = new Date(y, mo, Math.min(venc, diasMes(y, mo)));
-    return {ini: isoL(ini), fecha: isoL(fecha), vence: isoL(vence), iniD: ini, fechaD: fecha, venceD: vence};
-  }
   function chaveP(m, M) { return m.nome + '|' + M; }
   function doMes(rows, m, M) {
     return rows.filter(function (x) {
-      return x.meio_pagamento === m.nome && mesFaturaL(x.data, m.dia_fechamento, m.dia_vencimento) === M;
+      return x.meio_pagamento === m.nome && mesFaturaDias(x.data, m.dia_fechamento, m.dia_vencimento) === M;
     });
   }
   function totalDe(rows, m, M) {
@@ -229,7 +199,7 @@ async function buscarMovs() {
   function pendente(m, rows) {
     var hj = isoL(new Date());
     var lim = isoL(new Date(Date.now() - 20 * 864e5));
-    var hM = mesFaturaL(hj, m.dia_fechamento, m.dia_vencimento);
+    var hM = mesFaturaDias(hj, m.dia_fechamento, m.dia_vencimento);
     for (var k = -3; k <= 0; k++) {
       var M = somaMes(hM, k);
       var d = datasFatura(m, M);
@@ -274,10 +244,10 @@ async function buscarMovs() {
     var vm = fecha.getMonth() + (venc <= fech ? 1 : 0);
     var vy = fecha.getFullYear();
     var vence = new Date(vy, vm, Math.min(venc, new Date(vy, vm + 1, 0).getDate()));
-    var chave = mesFaturaL(isoL(hh), fech, venc);
+    var chave = mesFaturaDias(isoL(hh), fech, venc);
     var total = 0;
     gastosCartao.forEach(function (x) {
-      if (x.meio_pagamento === m.nome && mesFaturaL(x.data, fech, venc) === chave) total += Number(x.valor);
+      if (x.meio_pagamento === m.nome && mesFaturaDias(x.data, fech, venc) === chave) total += Number(x.valor);
     });
     return {fecha: fecha, vence: vence, total: total};
   }
@@ -538,7 +508,7 @@ async function buscarMovs() {
       await lerPagas();
       if (!sel) {
         var p = pendente(m, rows);
-        sel = p ? p.M : mesFaturaL(isoL(new Date()), m.dia_fechamento, m.dia_vencimento);
+        sel = p ? p.M : mesFaturaDias(isoL(new Date()), m.dia_fechamento, m.dia_vencimento);
       }
       desenharDet();
       desenhar();
@@ -667,7 +637,7 @@ async function buscarMovs() {
         var corte = isoL(new Date(Date.now() - 20 * 864e5));
         var cacheD = {}, usado = 0;
         rows.forEach(function (x) {
-          var Mx = mesFaturaL(x.data, m.dia_fechamento, m.dia_vencimento);
+          var Mx = mesFaturaDias(x.data, m.dia_fechamento, m.dia_vencimento);
           if (pagas[chaveP(m, Mx)]) return;
           if (!cacheD[Mx]) cacheD[Mx] = datasFatura(m, Mx);
           if (cacheD[Mx].vence < corte) return;
