@@ -403,15 +403,13 @@ async function salvar(){
   const n = Math.max(1, parseInt($('parcelas').value) || 1);
   const data = $('data').value || hoje();
   const rec = num($('rec').value);
-  const cents = Math.round(v * 100);
-  const base = Math.floor(cents / n);
-  const resto = cents - base * n;
+  const valores = dividirParcelas(v, n);
   const compra = n > 1 ? crypto.randomUUID() : null;
   const linhas = [];
   for(let i = 1; i <= n; i++){
     linhas.push({
       data: addMeses(data, i - 1),
-      valor: (base + (i === 1 ? resto : 0)) / 100,
+      valor: valores[i - 1],
       categoria: cat,
       tipo: $('tipo').value,
       descricao: $('desc').value.trim() || null,

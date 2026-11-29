@@ -18,6 +18,11 @@ function addMeses(s, n){
   const ult = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
   return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(d, ult)).padStart(2, '0');
 }
+/* Divide um valor em n parcelas, em centavos; a sobra fica na 1ª. dividirParcelas(100, 3) = [33.34, 33.33, 33.33] */
+function dividirParcelas(v, n){
+  const cents = Math.round(v * 100), base = Math.floor(cents / n), resto = cents - base * n;
+  return Array.from({length: n}, (_, i) => (base + (i === 0 ? resto : 0)) / 100);
+}
 const brl = v => Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 function num(s){
   s = (s || '').trim().replace(/\s|R\$/g, '');

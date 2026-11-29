@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testes das contas</title>
+<style>body{font:15px system-ui;margin:16px}.ok{color:#15803d}.erro{color:#b91c1c;font-weight:700}</style>
+</head>
+<body>
+<h1 id="titulo">Testes das contas</h1>
+<div id="lista"></div>
+<!-- Abra esta página no navegador. Não precisa de login: não toca no banco. -->
+<script>window.supabase = {createClient: () => ({})};</script>
+<script src="util.js"></script>
+<script>
+const casos = [
+  // leitura de valores digitados
+  ['num "1.234,56"', num('1.234,56'), 1234.56],
+  ['num "R$ 12,30"', num('R$ 12,30'), 12.3],
+  ['num "1.234" (milhar)', num('1.234'), 1234],
+  ['num "12.5"', num('12.5'), 12.5],
+  ['num vazio', num(''), 0],
+  ['num "abc"', num('abc'), 0],
+  // parcelas
+  ['100 em 3x', dividirParcelas(100, 3), [33.34, 33.33, 33.33]],
+  ['0,10 em 3x', dividirParcelas(0.1, 3), [0.04, 0.03, 0.03]],
+  ['soma das parcelas fecha', dividirParcelas(999.99, 7).reduce((a, b) => Math.round((a + b) * 100) / 100, 0), 999.99],
+  ['à vista', dividirParcelas(49.9, 1), [49.9]],
+  // meses
+  ['31/jan + 1 mês', addMeses('2026-01-31', 1), '2026-02-28'],
+  ['31/jan + 1 mês (bissexto)', addMeses('2028-01-31', 1), '2028-02-29'],
+  ['nov + 3 meses vira o ano', addMeses('2026-11-15', 3), '2027-02-15'],
+  // em qual fatura cai a compra (fecha dia 25, vence dia 5)
+  ['compra antes do fechamento', mesFaturaDias('2026-03-10', 25, 5), '2026-04'],
+  ['compra no dia do fechamento', mesFaturaDias('2026-03-25', 25, 5), '2026-04'],
+  ['compra depois do fechamento', mesFaturaDias('2026-03-26', 25, 5), '2026-05'],
+  ['dezembro vira o ano', mesFaturaDias('2026-12-28', 25, 5), '2027-02'],
+  // fecha dia 5, vence dia 15 (mesmo mês)
+  ['vencimento no mesmo mês', mesFaturaDias('2026-03-04', 5, 15), '2026-03'],
+  ['depois do fechamento, mesmo mês', mesFaturaDias('2026-03-06', 5, 15), '2026-04'],
+  // fecha dia 31 em fevereiro
+  ['fechamento 31 em fevereiro', mesFaturaDias('2026-02-28', 31, 10), '2026-03'],
+  ['datas da fatura de abril', (d => d.ini + ' a ' + d.fecha + ', vence ' + d.vence)(datasFatura({dia_fechamento: 25, dia_vencimento: 5}, '2026-04')), '2026-02-26 a 2026-03-25, vence 2026-04-05'],
+  ['datas da fatura de março (fecha 31)', (d => d.ini + ' a ' + d.fecha)(datasFatura({dia_fechamento: 31, dia_vencimento: 10}, '2026-03')), '2026-02-01 a 2026-02-28']
+];
+let falhas = 0;
+casos.forEach(([nome, obtido, esperado]) => {
+  const ok = JSON.stringify(obtido) === JSON.stringify(esperado);
+  if(!ok) falhas++;
+  const d = document.createElement('div');
+  d.className = ok ? 'ok' : 'erro';
+  d.textContent = (ok ? '✓ ' : '✗ ') + nome + (ok ? '' : ': deu ' + JSON.stringify(obtido) + ', esperado ' + JSON.stringify(esperado));
+  $('lista').appendChild(d);
+});
+$('titulo').textContent = falhas ? falhas + ' teste(s) falharam' : 'Todos os ' + casos.length + ' testes passaram';
+$('titulo').className = falhas ? 'erro' : 'ok';
+</script>
+</body>
+</html>
