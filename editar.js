@@ -121,7 +121,7 @@
       if (aoSalvar) aoSalvar();
     };
 
-    /* Compra parcelada: apaga todas as parcelas de uma vez (precisa da coluna compra_id) */
+    /* Compra parcelada: apaga todas as parcelas de uma vez */
     if (g.compra_id && g.parcelas > 1) {
       $('edApagarTodas').style.display = '';
       $('edApagarTodas').onclick = async function () {

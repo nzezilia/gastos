@@ -133,7 +133,7 @@ async function buscarMovs() {
   }
   return out;
 }
-  var semLimite = false, semContas = false, semFaturas = false, timer = null;
+  var semContas = false, semFaturas = false, timer = null;
 
   function g(id) { return document.getElementById(id); }
   function h(tag, cls, txt) {
@@ -447,11 +447,6 @@ async function buscarMovs() {
 
   async function carregarDados() {
     var r = await db.from('meios_pagamento').select('nome,dia_fechamento,dia_vencimento,limite').order('nome');
-    semLimite = false;
-    if (r.error) {
-      semLimite = true;
-      r = await db.from('meios_pagamento').select('nome,dia_fechamento,dia_vencimento').order('nome');
-    }
     meios = r.error ? [] : r.data;
     await lerPagas();
     gastosCartao = await buscarGastos(meios.filter(configurado).map(function (m) { return m.nome; }));
@@ -733,20 +728,19 @@ async function buscarMovs() {
       if (!(venc >= 1 && venc <= 31)) return aviso('Informe o dia de vencimento (1 a 31)', true);
       var lim = numero(g('ctLim').value);
       var p = {dia_fechamento: fech, dia_vencimento: venc};
-      if (!semLimite) p.limite = lim > 0 ? lim : null;
+      p.limite = lim > 0 ? lim : null;
       g('ctSalvar').disabled = true;
       var res = await db.from('meios_pagamento').update(p).eq('nome', sel.value);
       g('ctSalvar').disabled = false;
       if (res.error) return aviso('Erro: ' + res.error.message, true);
       ov.remove();
-      aviso(semLimite && lim > 0 ? 'Salvo, mas o limite precisa do script do banco' : 'Cartão salvo ✓');
+      aviso('Cartão salvo ✓');
       carregarDados();
     };
     if (ed) {
       g('ctRemover').onclick = async function () {
         if (!confirm('Remover a configuração de fatura de "' + nome + '"? Os lançamentos continuam.')) return;
-        var p = {dia_fechamento: null, dia_vencimento: null};
-        if (!semLimite) p.limite = null;
+        var p = {dia_fechamento: null, dia_vencimento: null, limite: null};
         var res = await db.from('meios_pagamento').update(p).eq('nome', nome);
         if (res.error) return aviso('Erro: ' + res.error.message, true);
         ov.remove();
