@@ -293,7 +293,7 @@ async function marcarDuplicados(meio){
   const r = await db.from('gastos').select('data,valor')
     .eq('meio_pagamento', meio).gte('data', datas[0]).lte('data', datas[datas.length - 1]);
   const r2 = await db.from('gastos').select('descricao,parcela_numero,parcelas')
-    .eq('meio_pagamento', meio).gt('parcelas', 1);
+    .eq('meio_pagamento', meio).gt('parcelas', 1).gte('data', addMeses(datas[0], -24));
   if(r.error || r2.error){ toast('Erro ao checar duplicados', true); return; }
   const cont = {};
   r.data.forEach(x => { const k = x.data + '|' + Number(x.valor).toFixed(2); cont[k] = (cont[k] || 0) + 1; });
