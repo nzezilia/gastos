@@ -67,3 +67,5 @@ html body .big{backdrop-filter:none;-webkit-backdrop-filter:none;background:tran
 /* Sem sombras e sem manchas: fundo liso em degradê e cartões só com borda fina */
 html body .btn,html body .chip.on,html body #nav,html body #nav a.fab,html body .hero,html body .cd8,html body .cartsel,html body .cd7,html body .stat,html body .card{box-shadow:none!important}
 html body #nav a.fab{border:1px solid rgba(255,255,255,.4)}
+/* ícones de categoria em círculo (antes vinha do extras.js) */
+html body .ic{border-radius:50%!important;border:3px solid currentColor;width:44px;height:44px;font-size:22px}

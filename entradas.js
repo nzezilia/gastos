@@ -26,18 +26,9 @@
   document.head.appendChild(st);
 
   function g(id) { return document.getElementById(id); }
-  function numero(s) {
-    s = (s || '').trim().replace(/\s|R\$/g, '');
-    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-    var n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
-  }
-  function moeda(v) { return Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
-  function hojeISO() {
-    var d = new Date();
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-  }
+  function numero(s) { return num(s); }
+  function moeda(v) { return brl(v); }
+  function hojeISO() { return hoje(); }
   function aviso(m, erro) {
     if (typeof toast === 'function') toast(m, erro);
     else alert(m);

@@ -7,6 +7,7 @@
 <title>Importar fatura</title>
   <link rel="stylesheet" href="estilo.css">
 <script src="nav.js" defer></script>
+<script src="logos.js" defer></script>
 
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--txt:#111827;--mut:#6b7280;--pri:#0f766e;--bd:#e5e7eb;--err:#b91c1c}
@@ -85,13 +86,9 @@ summary{cursor:pointer;color:var(--pri);margin-top:14px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
+<script src="util.js"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-const SUPABASE_URL = 'https://rgxtcesazjjongzzundn.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_dcaO4K5PeljI7vogQHQaxg_3hH_pIGT';
-const CATEGORIAS = ['Mercado','Alimentação','Transporte','Moradia','Saúde','Lazer','Educação','Assinaturas','Compras','Outros'];
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const $ = id => document.getElementById(id);
 
 const MESES = {jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
 /* Inter: "12 de jul. 2026 DESCRIÇÃO (Parcela 03 de 04) - R$ 132,27" */
@@ -122,24 +119,8 @@ const REGRAS = [
 
 let linhas = [], ignoradas = [], totalFatura = null, venc = '', meiosOk = false;
 
-const brl = v => Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const pn = s => parseFloat(s.replace(/\./g, '').replace(',', '.'));
-const ymd = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 const chaveParc = (d, p, n) => sem(d || '').toUpperCase().replace(/\s+/g, ' ').trim() + '|' + p + '|' + n;
-function toast(m, erro){
-  const t = $('toast');
-  t.textContent = m;
-  t.className = erro ? 'show erro' : 'show';
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.className = '', 3500);
-}
-function addMeses(s, n){
-  const [y, m, d] = s.split('-').map(Number);
-  const t = new Date(y, m - 1 + n, 1);
-  const ult = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
-  return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(Math.min(d, ult)).padStart(2,'0');
-}
 function fmtData(s){ const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
 function sugerir(desc){
   const d = ' ' + sem(desc).toUpperCase() + ' ';
@@ -151,7 +132,7 @@ function sugerir(desc){
 /* Itaú não traz o ano: usa o ano mais recente em que a data da cobrança não fica no futuro */
 function dataItau(dd, mm, parc){
   const h = new Date();
-  const lim = ymd(new Date(h.getFullYear(), h.getMonth(), h.getDate() + 10));
+  const lim = fmtISO(new Date(h.getFullYear(), h.getMonth(), h.getDate() + 10));
   for(let y = h.getFullYear(); y >= h.getFullYear() - 3; y--){
     const dl = addMeses(y + '-' + mm + '-' + dd, parc - 1);
     if(dl <= lim) return dl;

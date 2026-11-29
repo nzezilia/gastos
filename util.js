@@ -1,3 +1,7 @@
+const SUPABASE_URL = 'https://rgxtcesazjjongzzundn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_dcaO4K5PeljI7vogQHQaxg_3hH_pIGT';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const CATEGORIAS = ['Mercado','Alimentação','Transporte','Moradia','Saúde','Lazer','Educação','Assinaturas','Compras','Outros'];
 const ICONES = {'Mercado':'shopping-cart','Alimentação':'tools-kitchen-2','Transporte':'bus','Moradia':'home','Saúde':'heartbeat','Lazer':'device-gamepad-2','Educação':'school','Assinaturas':'repeat','Compras':'shopping-bag','Outros':'dots'};
 const CORES = {'Mercado':'#639922','Alimentação':'#EF9F27','Transporte':'#7F77DD','Moradia':'#378ADD','Saúde':'#E24B4A','Lazer':'#1D9E75','Educação':'#D4537E','Assinaturas':'#BA7517','Compras':'#D85A30','Outros':'#888780'};
@@ -35,7 +39,7 @@ function toast(m, erro){
   t.textContent = m;
   t.className = erro ? 'show erro' : 'show';
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.className = '', 2500);
+  toast.t = setTimeout(() => t.className = '', 3500);
 }
 
 let cartoes = {};
@@ -52,15 +56,36 @@ async function carregarCartoes(){
   return nomes;
 }
 
+/* Regra única de fatura do cartão (usada por todas as telas).
+   Mês da fatura = mês do vencimento da fatura em que a compra cai. */
+function mesFaturaDias(data, fech, venc){
+  const y = +data.slice(0, 4), m = +data.slice(5, 7), d = +data.slice(8, 10);
+  const corte = Math.min(fech, new Date(y, m, 0).getDate());
+  let cy = y, cm = m;
+  if(d > corte){ cm++; if(cm > 12){ cm = 1; cy++; } }
+  if(venc <= fech){ cm++; if(cm > 12){ cm = 1; cy++; } }
+  return cy + '-' + String(cm).padStart(2, '0');
+}
+/* Sem cartão configurado, vale o mês da compra */
 function mesFatura(data, meio){
   const c = cartoes[meio];
   if(!c || !c.fech || !c.venc) return data.slice(0, 7);
-  const y = +data.slice(0, 4), m = +data.slice(5, 7), d = +data.slice(8, 10);
-  const corte = Math.min(c.fech, new Date(y, m, 0).getDate());
-  let cy = y, cm = m;
-  if(d > corte){ cm++; if(cm > 12){ cm = 1; cy++; } }
-  if(c.venc <= c.fech){ cm++; if(cm > 12){ cm = 1; cy++; } }
-  return cy + '-' + String(cm).padStart(2, '0');
+  return mesFaturaDias(data, c.fech, c.venc);
+}
+/* Datas da fatura do mês M ('2026-03') de um cartão {dia_fechamento, dia_vencimento} */
+function datasFatura(m, M){
+  const diasMes = (y, m0) => new Date(y, m0 + 1, 0).getDate();
+  const y = +M.slice(0, 4), mo = +M.slice(5, 7) - 1;
+  const fech = m.dia_fechamento, venc = m.dia_vencimento;
+  const cm = venc <= fech ? mo - 1 : mo;
+  const fechaEm = off => {
+    const dt = new Date(y, cm + off, 1);
+    return new Date(dt.getFullYear(), dt.getMonth(), Math.min(fech, diasMes(dt.getFullYear(), dt.getMonth())));
+  };
+  const fecha = fechaEm(0), ant = fechaEm(-1);
+  const ini = new Date(ant.getFullYear(), ant.getMonth(), ant.getDate() + 1);
+  const vence = new Date(y, mo, Math.min(venc, diasMes(y, mo)));
+  return {ini: fmtISO(ini), fecha: fmtISO(fecha), vence: fmtISO(vence), iniD: ini, fechaD: fecha, venceD: vence};
 }
 
 function rotuloData(s){

@@ -16,13 +16,7 @@
     '#edSh .btn:disabled{opacity:.6}';
   document.head.appendChild(st);
 
-  function numero(s) {
-    s = (s || '').trim().replace(/\s|R\$/g, '');
-    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
-    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-    var n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
-  }
+  function numero(s) { return num(s); }
   function aviso(m, erro) {
     if (typeof toast === 'function') toast(m, erro);
     else alert(m);

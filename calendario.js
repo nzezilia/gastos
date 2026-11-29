@@ -32,15 +32,13 @@
   var PCT = [0, 14, 28, 44, 62, 80];
   var SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
-  function isoL(dt) {
-    return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2);
-  }
+  function isoL(dt) { return fmtISO(dt); }
   function paraDataL(s) {
     var p = s.split('-');
     return new Date(+p[0], +p[1] - 1, +p[2]);
   }
   function hojeL() { return isoL(new Date()); }
-  function moeda(v) { return Number(v).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}); }
+  function moeda(v) { return brl(v); }
   function somaL(a) { return a.reduce(function (s, x) { return s + Number(x.valor); }, 0); }
   function compacto(v) {
     if (v >= 1000) return (v / 1000).toFixed(1).replace('.', ',') + 'k';

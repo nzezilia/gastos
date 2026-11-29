@@ -222,8 +222,4 @@
     montarSeletorCor();
     garantirEntradas();
   }
-
-  var sx = document.createElement('script');
-  sx.src = 'extras.js';
-  document.body.appendChild(sx);
 })();
