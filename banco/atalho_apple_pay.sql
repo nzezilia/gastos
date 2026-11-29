@@ -136,9 +136,6 @@ declare
   v_cat   text;
   v_meio  text;
   v_meio_hist text;
-  v_tem_user_g boolean;
-  v_tem_user_m boolean;
-  v_filtro text;
   v_cartao text := texto_simples(cartao);
   r record;
 begin
@@ -154,21 +151,13 @@ begin
 
   v_desc := nullif(left(regexp_replace(trim(coalesce(estabelecimento, '')), '\s+', ' ', 'g'), 120), '');
 
-  select exists(select 1 from information_schema.columns
-                where table_schema = 'public' and table_name = 'gastos' and column_name = 'user_id')
-    into v_tem_user_g;
-  select exists(select 1 from information_schema.columns
-                where table_schema = 'public' and table_name = 'meios_pagamento' and column_name = 'user_id')
-    into v_tem_user_m;
-  v_filtro := case when v_tem_user_g then ' and user_id = $2' else '' end;
-
   -- Categoria e cartão: usa o que você escolheu da última vez para a mesma loja
   if v_desc is not null then
-    execute 'select categoria, meio_pagamento from gastos
-             where lower(trim(descricao)) = lower($1)' || v_filtro ||
-            ' order by (origem = ''manual'') desc nulls last, data desc limit 1'
-      into v_cat, v_meio_hist
-      using v_desc, v_uid;
+    select g.categoria, g.meio_pagamento into v_cat, v_meio_hist
+    from gastos g
+    where g.user_id = v_uid and lower(trim(g.descricao)) = lower(v_desc)
+    order by (g.origem = 'manual') desc nulls last, g.data desc
+    limit 1;
   end if;
   v_cat := coalesce(nullif(trim(categoria), ''), v_cat, 'Outros');
 
@@ -176,11 +165,10 @@ begin
   -- parecido com um cartão cadastrado; 3) o usado da última vez nessa loja
   v_meio := nullif(trim(meio), '');
   if v_meio is null and v_cartao <> '' then
-    for r in execute
-      'select nome from meios_pagamento where true' ||
-      case when v_tem_user_m then ' and user_id = $1' else '' end ||
-      ' order by (nome ~* ''^cart'') desc, length(nome) desc'
-      using v_uid
+    for r in
+      select m.nome from meios_pagamento m
+      where m.user_id = v_uid
+      order by (m.nome ~* '^cart') desc, length(m.nome) desc
     loop
       continue when length(texto_simples(regexp_replace(r.nome, '^(cart[aã]o|conta)\s+', '', 'i'))) < 3;
       if v_cartao like '%' || texto_simples(regexp_replace(r.nome, '^(cart[aã]o|conta)\s+', '', 'i')) || '%'
@@ -195,14 +183,9 @@ begin
   -- Os lançamentos só aceitam cartões cadastrados: se for um cartão novo, cadastra
   if not teste then
     begin
-      if v_tem_user_m then
-        execute 'insert into meios_pagamento (user_id, nome)
-                 select $1, $2 where not exists (select 1 from meios_pagamento where user_id = $1 and nome = $2)'
-          using v_uid, v_meio;
-      else
-        insert into meios_pagamento (nome)
-        select v_meio where not exists (select 1 from meios_pagamento m where m.nome = v_meio);
-      end if;
+      insert into meios_pagamento (user_id, nome)
+      select v_uid, v_meio
+      where not exists (select 1 from meios_pagamento m where m.user_id = v_uid and m.nome = v_meio);
     exception when unique_violation then null;
     end;
   end if;
@@ -223,13 +206,8 @@ begin
     return json_build_object('ok', true, 'duplicado', true, 'mensagem', 'Já registrado agora há pouco');
   end if;
 
-  if v_tem_user_g then
-    insert into gastos (user_id, data, valor, categoria, tipo, descricao, meio_pagamento, parcelas, parcela_numero, recompensa, origem)
-    values (v_uid, v_data, v_valor, v_cat, 'variavel', v_desc, v_meio, 1, 1, 0, 'apple_pay');
-  else
-    insert into gastos (data, valor, categoria, tipo, descricao, meio_pagamento, parcelas, parcela_numero, recompensa, origem)
-    values (v_data, v_valor, v_cat, 'variavel', v_desc, v_meio, 1, 1, 0, 'apple_pay');
-  end if;
+  insert into gastos (user_id, data, valor, categoria, tipo, descricao, meio_pagamento, parcelas, parcela_numero, recompensa, origem)
+  values (v_uid, v_data, v_valor, v_cat, 'variavel', v_desc, v_meio, 1, 1, 0, 'apple_pay');
 
   insert into atalho_chamadas (user_id, valor, descricao) values (v_uid, v_valor, v_desc);
   delete from atalho_chamadas where em < now() - interval '30 days';

@@ -49,8 +49,7 @@ function toast(m, erro){
 
 let cartoes = {};
 async function carregarCartoes(){
-  let m = await db.from('meios_pagamento').select('nome,dia_fechamento,dia_vencimento').order('nome');
-  if(m.error) m = await db.from('meios_pagamento').select('nome').order('nome');
+  const m = await db.from('meios_pagamento').select('nome,dia_fechamento,dia_vencimento').order('nome');
   const nomes = [];
   if(!m.error){
     m.data.forEach(x => {
