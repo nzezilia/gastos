@@ -5,7 +5,7 @@ const S = {
   gastos: [], entradas: [], contas: [], movsConta: [], meios: [], cartaoRows: [], pagas: {},
   limite: 0, limitesCat: {}, metas: [], tela: 'geral'
 };
-const TITULOS = {geral: 'Visão geral', movs: 'Movimentações', orc: 'Orçamentos', metas: 'Metas', cartoes: 'Meus cartões'};
+const TITULOS = {geral: 'Visão geral', movs: 'Movimentações', orc: 'Orçamentos', metas: 'Metas', cartoes: 'Meus cartões', plantoes: 'Plantões'};
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const BANCOS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#ca8a04', '#475569'];
 const TIPOS_CONTA = {corrente: 'Conta corrente', poupanca: 'Poupança', investimento: 'Investimentos', dinheiro: 'Dinheiro em mãos', outra: 'Outra conta'};
@@ -112,7 +112,7 @@ async function carregar(){
     toast('Erro ao carregar: ' + e.message, true);
     return;
   }
-  await Promise.all([carregarContas(), carregarCartoes2(), carregarPlanejamento()]);
+  await Promise.all([carregarContas(), carregarCartoes2(), carregarPlanejamento(), window.carregarPlantoes ? carregarPlantoes() : null]);
   if(tk !== carregando) return;
   desenhar();
 }
@@ -199,7 +199,7 @@ function infoCartao(c){
 /* ---------- desenho ---------- */
 function desenhar(){
   esconderDica();
-  const f = {geral: telaGeral, movs: telaMovs, orc: telaOrc, metas: telaMetas, cartoes: telaCartoes}[S.tela];
+  const f = {geral: telaGeral, movs: telaMovs, orc: telaOrc, metas: telaMetas, cartoes: telaCartoes, plantoes: window.telaPlantoes}[S.tela];
   const box = $('t-' + S.tela);
   box.innerHTML = '';
   try { f(box); } catch(e){ console.error(e); box.appendChild(vazio('Algo deu errado ao montar esta tela.')); }
@@ -700,4 +700,4 @@ async function iniciar(){
   if(TITULOS[t]) irPara(t);
   await carregar();
 }
-iniciar();
+addEventListener('DOMContentLoaded', iniciar);
