@@ -361,7 +361,7 @@ $('ant').onclick = () => { mes = addMeses(mes, -1); carregar(); };
 $('prox').onclick = () => { mes = addMeses(mes, 1); carregar(); };
 $('stDia').onclick = editarLimite;
 $('stOrc').onclick = editarLimite;
-$('btnSair').onclick = async () => { await db.auth.signOut(); location.href = 'index.html'; };
+$('btnSair').onclick = async () => { await db.auth.signOut({scope: 'local'}); location.href = 'index.html'; };
 $('nx').onclick = () => irParaSlide(1);
 $('pv').onclick = () => irParaSlide(0);
 $('btnEnt').onclick = () => { if(window.abrirNovaEntrada) window.abrirNovaEntrada(carregar); };

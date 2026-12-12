@@ -680,11 +680,11 @@ let ultimoUso = Date.now();
 ['mousemove', 'keydown', 'click', 'scroll'].forEach(ev => addEventListener(ev, () => ultimoUso = Date.now(), {passive: true}));
 setInterval(async () => {
   if($('app').hidden || Date.now() - ultimoUso < LIMITE_OCIOSO) return;
-  await db.auth.signOut();
+  await db.auth.signOut({scope: 'local'});
   location.reload();
 }, 60 * 1000);
 
-$('btnSair').onclick = async () => { await db.auth.signOut(); location.reload(); };
+$('btnSair').onclick = async () => { await db.auth.signOut({scope: 'local'}); location.reload(); };
 $('fLogin').onsubmit = async ev => {
   ev.preventDefault();
   $('btnEntrar').disabled = true;
