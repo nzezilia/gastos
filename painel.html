@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gastos · Painel</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="stylesheet" href="painel.css">
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="fLogin">
+    <h1>Gastos · Painel</h1>
+    <div class="mut">Entre com o mesmo e-mail e senha do app.</div>
+    <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <button class="btn" id="btnEntrar">Entrar</button>
+    <div class="err" id="erroLogin"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <nav id="side">
+    <div class="marca"><img src="icon-192.png" alt="">Gastos</div>
+    <button class="it on" data-tela="geral"><i class="ti ti-layout-dashboard"></i>Visão geral</button>
+    <button class="it" data-tela="movs"><i class="ti ti-arrows-exchange"></i>Movimentações</button>
+    <button class="it" data-tela="orc"><i class="ti ti-chart-donut"></i>Orçamentos</button>
+    <button class="it" data-tela="metas"><i class="ti ti-target-arrow"></i>Metas</button>
+    <button class="it" data-tela="cartoes"><i class="ti ti-credit-card"></i>Meus cartões</button>
+    <div class="breve">Em breve</div>
+    <button class="it dis" disabled><i class="ti ti-stethoscope"></i>Plantões</button>
+    <button class="it dis" disabled><i class="ti ti-trending-up"></i>Investimentos</button>
+    <button class="it dis" disabled><i class="ti ti-beach"></i>Aposentadoria</button>
+    <div class="rodape">
+      <a class="it" href="index.html"><i class="ti ti-plus"></i>Lançar gasto</a>
+      <button class="it" id="btnSair"><i class="ti ti-logout"></i>Sair</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="topo">
+      <h1 id="titulo">Visão geral</h1>
+      <div class="periodo">
+        <select id="preset" aria-label="Período">
+          <option value="mes">Este mês</option>
+          <option value="ant">Mês passado</option>
+          <option value="3m">Últimos 3 meses</option>
+          <option value="6m">Últimos 6 meses</option>
+          <option value="12m">Últimos 12 meses</option>
+          <option value="ano">Este ano</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <input type="date" id="dIni" aria-label="De">
+        <input type="date" id="dFim" aria-label="Até">
+      </div>
+      <button class="ib" id="btnOlho" title="Ocultar valores"><i class="ti ti-eye"></i></button>
+      <button class="ib" id="btnAtualizar" title="Atualizar"><i class="ti ti-refresh"></i></button>
+    </div>
+
+    <section id="t-geral" class="grade"></section>
+    <section id="t-movs" hidden></section>
+    <section id="t-orc" class="grade" hidden></section>
+    <section id="t-metas" class="grade" hidden></section>
+    <section id="t-cartoes" class="grade" hidden></section>
+  </main>
+</div>
+
+<div id="tip" hidden></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
+<script src="util.js"></script>
+<script src="editar.js"></script>
+<script src="entradas.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>
