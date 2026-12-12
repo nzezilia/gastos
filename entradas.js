@@ -2,8 +2,8 @@
   if (window.EntradasLoaded) return;
   window.EntradasLoaded = true;
 
-  var CATS = ['Salário', 'Renda extra', 'Rendimentos', 'Reembolso', 'Presente', 'Outros'];
-  var ICO = {'Salário': 'wallet', 'Renda extra': 'briefcase', 'Rendimentos': 'trending-up', 'Reembolso': 'receipt-refund', 'Presente': 'gift', 'Outros': 'dots'};
+  var CATS = ['Salário', 'Plantão', 'Renda extra', 'Rendimentos', 'Reembolso', 'Presente', 'Outros'];
+  var ICO = {'Salário': 'wallet', 'Plantão': 'stethoscope', 'Renda extra': 'briefcase', 'Rendimentos': 'trending-up', 'Reembolso': 'receipt-refund', 'Presente': 'gift', 'Outros': 'dots'};
   window.CATEGORIAS_ENTRADA = CATS;
 
   var st = document.createElement('style');
