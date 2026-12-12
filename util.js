@@ -154,3 +154,47 @@ function agruparPorData(rows, aoSalvar, el){
     el.appendChild(criarTx(g, aoSalvar));
   });
 }
+
+/* Verificação em duas etapas: se a conta tem o código ligado e esta sessão ainda
+   não confirmou, cobre a tela e pede o código de 6 dígitos (vale para todas as páginas). */
+(function(){
+  if(!db.auth || !db.auth.mfa) return;
+  let pedindo = false;
+  async function checar(){
+    if(pedindo) return;
+    const {data, error} = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(error || !data || data.nextLevel !== 'aal2' || data.currentLevel === 'aal2') return;
+    pedindo = true;
+    pedirCodigo();
+  }
+  function pedirCodigo(){
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:1000;background:var(--bg,#130d2a);display:flex;align-items:center;justify-content:center;padding:24px';
+    ov.innerHTML = '<div style="width:100%;max-width:340px;background:var(--card,#1e1640);border:1px solid var(--bd,#333);border-radius:20px;padding:24px;color:var(--txt,#fff);font-family:inherit">' +
+      '<div style="font-size:20px;font-weight:700;margin-bottom:6px">Código de verificação</div>' +
+      '<div style="font-size:14px;color:var(--mut,#aaa);margin-bottom:16px">Abra o app autenticador e digite o código de 6 dígitos do Nz Finanças.</div>' +
+      '<input id="mfaCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="width:100%;padding:14px;font-size:24px;letter-spacing:.3em;text-align:center;border-radius:12px;border:1px solid var(--bd,#333);background:var(--bg,#130d2a);color:var(--txt,#fff)">' +
+      '<div id="mfaErro" style="color:var(--err,#f87171);font-size:13px;min-height:18px;margin-top:8px"></div>' +
+      '<button id="mfaOk" style="width:100%;padding:14px;margin-top:6px;border:0;border-radius:12px;background:var(--pri,#8b7bff);color:#fff;font-size:16px;font-weight:600">Confirmar</button>' +
+      '<button id="mfaSair" style="width:100%;padding:10px;margin-top:8px;border:0;background:none;color:var(--mut,#aaa);font-size:14px">Sair</button></div>';
+    document.body.appendChild(ov);
+    const cod = ov.querySelector('#mfaCod'), ok = ov.querySelector('#mfaOk'), erro = ov.querySelector('#mfaErro');
+    cod.focus();
+    const enviar = async () => {
+      const c = cod.value.replace(/\D/g, '');
+      if(c.length !== 6){ erro.textContent = 'Digite os 6 números.'; return; }
+      ok.disabled = true; erro.textContent = '';
+      const f = await db.auth.mfa.listFactors();
+      const fat = f.data && f.data.totp && f.data.totp[0];
+      if(!fat){ ok.disabled = false; erro.textContent = 'Nenhum autenticador encontrado.'; return; }
+      const r = await db.auth.mfa.challengeAndVerify({factorId: fat.id, code: c});
+      ok.disabled = false;
+      if(r.error){ erro.textContent = 'Código incorreto ou expirado. Tente o próximo.'; cod.select(); return; }
+      location.reload();
+    };
+    ok.onclick = enviar;
+    cod.addEventListener('input', () => { if(cod.value.replace(/\D/g, '').length === 6) enviar(); });
+    ov.querySelector('#mfaSair').onclick = async () => { await db.auth.signOut(); location.href = 'index.html'; };
+  }
+  db.auth.onAuthStateChange((ev, s) => { if(s) setTimeout(checar, 0); });
+})();

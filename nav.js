@@ -46,7 +46,7 @@
     'Outros': 'dots', 'Pix': 'bolt', 'Dinheiro': 'cash'
   };
   var pag = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  var ativa = pag === 'importar.html' ? 'ferramentas.html' : (pag === 'resumo.html' ? 'inicio.html' : pag);
+  var ativa = (pag === 'importar.html' || pag === 'plantoes-app.html') ? 'ferramentas.html' : (pag === 'resumo.html' ? 'inicio.html' : pag);
   var itens = [
     ['inicio.html', 'home', 'Início', ''],
     ['transacoes.html', 'list-details', 'Transações', ''],
@@ -108,6 +108,9 @@
     }));
     sh.appendChild(opcao('arrow-down-left', 'var(--ok)', 'Nova entrada', 'Salário, renda extra, reembolso...', function () {
       garantirEntradas(function () { window.abrirNovaEntrada(); });
+    }));
+    sh.appendChild(opcao('stethoscope', 'var(--pri)', 'Novo plantão', 'Registrar um plantão a receber', function () {
+      location.href = 'plantoes-app.html#novo';
     }));
     sh.appendChild(opcao('file-import', 'var(--pri)', 'Importar fatura', 'Ler o PDF do Inter ou do Itaú', function () {
       location.href = 'importar.html';
