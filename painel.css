@@ -118,10 +118,11 @@ body.oculto .v{filter:blur(7px);user-select:none}
 .janela{background:#1e1640;border:1px solid var(--bd);border-radius:20px;padding:22px;width:min(520px,94vw);max-height:92vh;overflow:auto}
 .janela h2{margin:0 0 14px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .janela h2 button{background:none;border:0;color:var(--mut);font-size:22px}
-.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .form label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}
 .form label.l2{grid-column:span 2}
-.form input,.form select{padding:10px;font-size:15px}
+.form input,.form select{padding:10px;font-size:15px;width:100%;min-width:0}
+.form input[type=checkbox]{width:auto;align-self:flex-start}
 .acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .btn.perigo{background:none;border:1px solid var(--err);color:var(--err);margin-right:auto}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
