@@ -466,7 +466,7 @@ $('btnLogin').onclick = async () => {
   if(error) $('erroLogin').textContent = 'E-mail ou senha incorretos';
   else mostrar(true);
 };
-$('btnSair').onclick = async () => { await db.auth.signOut(); mostrar(); };
+$('btnSair').onclick = async () => { await db.auth.signOut({scope: 'local'}); mostrar(); };
 $('btnSalvar').onclick = salvar;
 $('desc').addEventListener('input', sugerir);
 $('desc').addEventListener('focus', sugerir);

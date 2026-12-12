@@ -194,7 +194,7 @@ function agruparPorData(rows, aoSalvar, el){
     };
     ok.onclick = enviar;
     cod.addEventListener('input', () => { if(cod.value.replace(/\D/g, '').length === 6) enviar(); });
-    ov.querySelector('#mfaSair').onclick = async () => { await db.auth.signOut(); location.href = 'index.html'; };
+    ov.querySelector('#mfaSair').onclick = async () => { await db.auth.signOut({scope: 'local'}); location.href = 'index.html'; };
   }
   db.auth.onAuthStateChange((ev, s) => { if(s) setTimeout(checar, 0); });
 })();
