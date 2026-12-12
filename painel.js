@@ -5,7 +5,7 @@ const S = {
   gastos: [], entradas: [], contas: [], movsConta: [], meios: [], cartaoRows: [], pagas: {},
   limite: 0, limitesCat: {}, metas: [], tela: 'geral'
 };
-const TITULOS = {geral: 'Visão geral', movs: 'Movimentações', orc: 'Orçamentos', metas: 'Metas', cartoes: 'Meus cartões', plantoes: 'Plantões'};
+const TITULOS = {geral: 'Visão geral', movs: 'Movimentações', orc: 'Orçamentos', metas: 'Objetivos', cartoes: 'Meus cartões', plantoes: 'Plantões', invest: 'Investimentos', apos: 'Aposentadoria'};
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const BANCOS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#0891b2', '#ca8a04', '#475569'];
 const TIPOS_CONTA = {corrente: 'Conta corrente', poupanca: 'Poupança', investimento: 'Investimentos', dinheiro: 'Dinheiro em mãos', outra: 'Outra conta'};
@@ -15,6 +15,7 @@ const m = v => S.oculto ? 'R$ ••••' : brl(v);
 const mk = v => {
   if(S.oculto) return '••';
   const a = Math.abs(v);
+  if(a >= 1e6) return (v / 1e6).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + ' mi';
   return a >= 1000 ? (v / 1000).toLocaleString('pt-BR', {maximumFractionDigits: 1}) + 'k' : Math.round(v).toString();
 };
 const pct = v => (v * 100).toLocaleString('pt-BR', {maximumFractionDigits: 0}) + '%';
@@ -112,7 +113,7 @@ async function carregar(){
     toast('Erro ao carregar: ' + e.message, true);
     return;
   }
-  await Promise.all([carregarContas(), carregarCartoes2(), carregarPlanejamento(), window.carregarPlantoes ? carregarPlantoes() : null]);
+  await Promise.all([carregarContas(), carregarCartoes2(), carregarPlanejamento(), window.carregarPlantoes ? carregarPlantoes() : null, window.carregarInvest ? carregarInvest() : null]);
   if(tk !== carregando) return;
   desenhar();
 }
@@ -199,7 +200,7 @@ function infoCartao(c){
 /* ---------- desenho ---------- */
 function desenhar(){
   esconderDica();
-  const f = {geral: telaGeral, movs: telaMovs, orc: telaOrc, metas: telaMetas, cartoes: telaCartoes, plantoes: window.telaPlantoes}[S.tela];
+  const f = {geral: telaGeral, movs: telaMovs, orc: telaOrc, metas: window.telaObjetivos || telaMetas, cartoes: telaCartoes, plantoes: window.telaPlantoes, invest: window.telaInvest, apos: window.telaApos}[S.tela];
   const box = $('t-' + S.tela);
   box.innerHTML = '';
   try { f(box); } catch(e){ console.error(e); box.appendChild(vazio('Algo deu errado ao montar esta tela.')); }
@@ -221,6 +222,11 @@ function telaGeral(box){
   box.appendChild(cardResultadoMensal());
   box.appendChild(cardMesPassado());
   box.appendChild(cardMapa(gP));
+  if(window.telaInvest && S.inv && S.inv.some(i => i.ativo)){
+    const at = ativos();
+    box.appendChild(cardClasses(at, at.reduce((t, i) => t + valorAtual(i), 0)));
+    box.appendChild(cardEvolucao());
+  }
 }
 function kpi(rot, val, det, cls){
   const c = el('div', 'card c3 kpi');
