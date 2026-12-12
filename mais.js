@@ -20,12 +20,14 @@
     ['res', 'chart-bar', 'Análises e dicas', 'resumo.html'],
     ['bkp', 'database-export', 'Backup e exportação'],
     ['atalho', 'device-mobile', 'Apple Pay automático'],
-    ['cor', 'palette', 'Cor do sistema']
+    ['cor', 'palette', 'Cor do sistema'],
+    ['seg', 'shield-lock', 'Segurança'],
+    ['plant', 'stethoscope', 'Plantões', 'plantoes-app.html']
   ];
   var MAPA = [
     ['Cor do sistema', 'cor'], ['Importar fatura', 'imp'], ['Despesas fixas', 'fix'],
     ['Entradas fixas', 'fix'], ['Cartões e meios', 'meios'], ['Backup', 'bkp'],
-    ['Registro automático', 'atalho']
+    ['Registro automático', 'atalho'], ['Verificação em duas etapas', 'seg']
   ];
   var P = {};
 

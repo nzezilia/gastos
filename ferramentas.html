@@ -100,6 +100,9 @@ summary{cursor:pointer;color:var(--pri);margin-top:14px}
     <button id="btnGerarToken" class="btn">Gerar chave do atalho</button>
   </div>
 
+  <h2>Verificação em duas etapas</h2>
+  <div class="card" id="mfaBox"></div>
+
   <h2>Backup e exportação</h2>
   <div class="card">
     <div class="mut" id="ultimo">Nenhum backup feito neste aparelho.</div>
@@ -111,6 +114,7 @@ summary{cursor:pointer;color:var(--pri);margin-top:14px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
 <script src="util.js"></script>
+<script src="seguranca.js" defer></script>
 <script>
 
 

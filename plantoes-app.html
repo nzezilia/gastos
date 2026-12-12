@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#130d2a">
+<title>Plantões</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="componentes.css">
+<script src="nav.js" defer></script>
+<style>
+.pl{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd);cursor:pointer}
+.pl:last-child{border-bottom:0}
+.pl .ic{border-radius:12px;background:var(--tint);color:var(--pri)}
+.pl .mid{flex:1;min-width:0}
+.pl .t{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .s{font-size:12px;color:var(--mut)}
+.pl .v{text-align:right;font-weight:700;white-space:nowrap}
+.st{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-top:3px}
+.st.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.st.pend{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.st.atr{background:color-mix(in srgb,var(--err) 18%,transparent);color:var(--err)}
+#plOv{position:fixed;inset:0;z-index:100;background:rgba(10,12,22,.5);display:flex;align-items:flex-end;justify-content:center}
+#plSh{background:var(--sheet,var(--card));color:var(--txt);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--bd)}
+#plSh .cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#plSh .cab strong{font-size:18px}
+#plSh .cab button{background:none;border:0;color:var(--mut);font-size:24px;padding:4px}
+#plSh label{display:block;font-size:13px;color:var(--mut);margin:14px 0 6px}
+#plSh input,#plSh select{width:100%;padding:12px;font-size:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--txt)}
+#plSh .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnp{width:100%;padding:15px;margin-top:14px;border:0;border-radius:14px;background:var(--pri);color:#fff;font-size:16px;font-weight:600;font-family:inherit}
+.btnp.sec{background:none;border:1px solid var(--pri);color:var(--pri)}
+.btnp.perigo{background:none;border:1px solid var(--err);color:var(--err)}
+.btnp:disabled{opacity:.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plantões</h1>
+  <div class="stats">
+    <div class="stat"><small>A receber</small><b id="sRec">—</b></div>
+    <div class="stat"><small>Atrasados</small><b id="sAtr">—</b></div>
+    <div class="stat"><small>Neste mês</small><b id="sMes">—</b></div>
+    <div class="stat"><small>Horas no mês</small><b id="sHoras">—</b></div>
+  </div>
+  <button class="btnp" id="btnNovo">+ Novo plantão</button>
+  <h2>A receber</h2>
+  <div class="card" id="lPend"></div>
+  <h2>Recebidos (últimos 90 dias)</h2>
+  <div class="card" id="lRec"></div>
+  <div class="mut" style="margin:16px 4px">No computador, o painel mostra calendário, valor por hora de cada local e quanto cada fonte pagadora deve.</div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js"></script>
+<script src="util.js"></script>
+<script>
+let plantoes = [], contas = [], semTabela = false;
+
+function situacao(p){
+  if(p.recebido_em) return ['ok', 'Recebido'];
+  if(p.previsao_pagamento && p.previsao_pagamento < hoje()) return ['atr', 'Atrasado'];
+  return ['pend', 'A receber'];
+}
+const dm = s => s.slice(8, 10) + '/' + s.slice(5, 7);
+const reais = v => v == null ? '' : Number(v).toFixed(2).replace('.', ',');
+
+async function carregar(){
+  const [r, c] = await Promise.all([
+    db.from('plantoes').select('*').order('data', {ascending: false}).limit(2000),
+    db.from('contas').select('nome').order('nome')
+  ]);
+  semTabela = !!r.error;
+  plantoes = r.error ? [] : r.data;
+  contas = c.error ? [] : c.data.map(x => x.nome);
+  render();
+}
+
+function item(p){
+  const d = document.createElement('div');
+  d.className = 'pl';
+  d.onclick = () => abrir(p);
+  const [cls, txt] = situacao(p);
+  d.innerHTML = '<div class="ic"><i class="ti ti-stethoscope"></i></div><div class="mid"><div class="t"></div><div class="s"></div></div><div class="v"><div></div><span class="st ' + cls + '">' + txt + '</span></div>';
+  d.querySelector('.t').textContent = p.local;
+  d.querySelector('.s').textContent = dm(p.data) + ' · ' + Number(p.horas) + 'h' + (p.fonte_pagadora ? ' · ' + p.fonte_pagadora : '') + (!p.recebido_em && p.previsao_pagamento ? ' · cai ' + dm(p.previsao_pagamento) : '');
+  d.querySelector('.v div').textContent = brl(p.valor);
+  return d;
+}
+
+function render(){
+  if(semTabela){ $('lPend').textContent = 'A tabela de plantões ainda não existe no banco.'; return; }
+  const pend = plantoes.filter(p => !p.recebido_em).sort((a, b) => a.data < b.data ? -1 : 1);
+  const atr = pend.filter(p => situacao(p)[0] === 'atr');
+  const M = hoje().slice(0, 7);
+  const doMes = plantoes.filter(p => p.data.slice(0, 7) === M);
+  $('sRec').textContent = brl(soma(pend));
+  $('sAtr').textContent = brl(soma(atr));
+  $('sAtr').className = atr.length ? 'neg' : '';
+  $('sMes').textContent = brl(soma(doMes));
+  $('sHoras').textContent = doMes.reduce((t, p) => t + Number(p.horas), 0).toLocaleString('pt-BR') + 'h';
+  const lp = $('lPend'), lr = $('lRec');
+  lp.innerHTML = ''; lr.innerHTML = '';
+  if(!pend.length) lp.innerHTML = '<div class="mut">Nada a receber.</div>';
+  pend.forEach(p => lp.appendChild(item(p)));
+  const lim = addMeses(hoje(), -3);
+  const rec = plantoes.filter(p => p.recebido_em && p.recebido_em >= lim);
+  if(!rec.length) lr.innerHTML = '<div class="mut">Nenhum nos últimos 90 dias.</div>';
+  rec.forEach(p => lr.appendChild(item(p)));
+}
+
+function folha(titulo){
+  const ov = document.createElement('div'); ov.id = 'plOv';
+  const sh = document.createElement('div'); sh.id = 'plSh';
+  sh.innerHTML = '<div class="cab"><strong></strong><button aria-label="Fechar">×</button></div>';
+  sh.querySelector('strong').textContent = titulo;
+  sh.querySelector('button').onclick = () => ov.remove();
+  ov.appendChild(sh);
+  ov.addEventListener('click', e => { if(e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+  return {ov, sh};
+}
+function campo(sh, rot, html){ const l = document.createElement('label'); l.textContent = rot; sh.appendChild(l); const w = document.createElement('div'); w.innerHTML = html; const e = w.firstElementChild; sh.appendChild(e); return e; }
+function botao(sh, txt, cls, fn){ const b = document.createElement('button'); b.className = 'btnp ' + (cls || ''); b.textContent = txt; b.onclick = fn; sh.appendChild(b); return b; }
+
+function abrir(p){
+  const {ov, sh} = folha(p ? 'Plantão' : 'Novo plantão');
+  const data = campo(sh, 'Data', '<input type="date">'); data.value = p ? p.data : hoje();
+  const local = campo(sh, 'Local', '<input list="dlLoc" placeholder="Ex.: Hospital Central">'); local.value = p ? p.local : '';
+  const dl = document.createElement('datalist'); dl.id = 'dlLoc';
+  [...new Set(plantoes.map(x => x.local))].forEach(v => { const o = document.createElement('option'); o.value = v; dl.appendChild(o); });
+  sh.appendChild(dl);
+  const dois = document.createElement('div'); dois.className = 'dois'; sh.appendChild(dois);
+  const c1 = document.createElement('div'), c2 = document.createElement('div'); dois.append(c1, c2);
+  const horas = campo(c1, 'Horas', '<input type="number" min="1" max="48" step="0.5">'); horas.value = p ? Number(p.horas) : 12;
+  const valor = campo(c2, 'Valor bruto (R$)', '<input inputmode="decimal" placeholder="0,00">'); valor.value = p ? reais(p.valor) : '';
+  const fonte = campo(sh, 'Quem paga (opcional)', '<input placeholder="Ex.: Cooperativa X">'); fonte.value = p ? p.fonte_pagadora || '' : '';
+  const prev = campo(sh, 'Previsão de pagamento', '<input type="date">'); prev.value = p ? p.previsao_pagamento || '' : addMeses(hoje(), 1);
+  local.addEventListener('change', () => {
+    if(p) return;
+    const u = plantoes.find(x => x.local === local.value);
+    if(!u) return;
+    horas.value = Number(u.horas);
+    if(!valor.value) valor.value = reais(u.valor);
+    if(!fonte.value) fonte.value = u.fonte_pagadora || '';
+    if(u.previsao_pagamento){ const dias = Math.round((paraData(u.previsao_pagamento) - paraData(u.data)) / 864e5); prev.value = fmtISO(new Date(paraData(data.value).getTime() + dias * 864e5)); }
+  });
+  const salvar = botao(sh, p ? 'Salvar' : 'Adicionar', '', async () => {
+    if(!local.value.trim()) return toast('Informe o local', true);
+    if(!(Number(horas.value) > 0)) return toast('Informe as horas', true);
+    const reg = {data: data.value || hoje(), local: local.value.trim(), horas: Number(horas.value), valor: num(valor.value),
+      fonte_pagadora: fonte.value.trim() || null, previsao_pagamento: prev.value || null};
+    salvar.disabled = true;
+    const r = p ? await db.from('plantoes').update(reg).eq('id', p.id) : await db.from('plantoes').insert(reg);
+    salvar.disabled = false;
+    if(r.error) return toast('Erro: ' + r.error.message, true);
+    ov.remove(); toast(p ? 'Plantão salvo ✓' : 'Plantão adicionado ✓'); carregar();
+  });
+  if(p && !p.recebido_em) botao(sh, 'Recebi este plantão', 'sec', () => { ov.remove(); receber(p); });
+  if(p) botao(sh, 'Apagar', 'perigo', async () => {
+    if(!confirm('Apagar este plantão?')) return;
+    const r = await db.from('plantoes').delete().eq('id', p.id);
+    if(r.error) return toast('Erro: ' + r.error.message, true);
+    ov.remove(); toast('Plantão apagado'); carregar();
+  });
+  if(!p) local.focus();
+}
+
+function receber(p){
+  const {ov, sh} = folha('Recebi este plantão');
+  const info = document.createElement('div'); info.className = 'mut'; info.textContent = p.local + ' · ' + dm(p.data) + ' · ' + brl(p.valor) + ' bruto'; sh.appendChild(info);
+  const quando = campo(sh, 'Data do recebimento', '<input type="date">'); quando.value = hoje();
+  const valor = campo(sh, 'Valor recebido (líquido, R$)', '<input inputmode="decimal">'); valor.value = reais(p.valor);
+  const conta = campo(sh, 'Caiu em qual conta?', '<select></select>');
+  ['', ...contas].forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n || 'Sem conta'; conta.appendChild(o); });
+  try { conta.value = localStorage.getItem('contaEntrada') || ''; } catch(e){}
+  const ok = botao(sh, 'Confirmar', '', async () => {
+    const v = num(valor.value);
+    if(!(v > 0)) return toast('Informe o valor recebido', true);
+    ok.disabled = true;
+    const e = await db.from('entradas').insert({data: quando.value || hoje(), valor: v, categoria: 'Plantão', descricao: 'Plantão ' + p.local + ' ' + dm(p.data), conta: conta.value || null}).select('id').single();
+    if(e.error){ ok.disabled = false; return toast('Erro: ' + e.error.message, true); }
+    const r = await db.from('plantoes').update({recebido_em: quando.value || hoje(), entrada_id: e.data.id}).eq('id', p.id);
+    if(r.error){ await db.from('entradas').delete().eq('id', e.data.id); ok.disabled = false; return toast('Erro: ' + r.error.message, true); }
+    try { localStorage.setItem('contaEntrada', conta.value); } catch(e2){}
+    ov.remove(); toast('Recebido ✓ A entrada já está no app.'); carregar();
+  });
+}
+
+$('btnNovo').onclick = () => abrir();
+(async () => {
+  const {data} = await db.auth.getSession();
+  if(!data.session){ location.href = 'index.html'; return; }
+  await carregar();
+  if(location.hash === '#novo'){ history.replaceState(null, '', location.pathname); abrir(); }
+})();
+</script>
+</body>
+</html>

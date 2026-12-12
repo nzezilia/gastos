@@ -1,4 +1,4 @@
-const C = 'gastos-v10';
+const C = 'gastos-v11';
 const ARQ = ['./', 'index.html', 'inicio.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 
 self.addEventListener('install', e => {
